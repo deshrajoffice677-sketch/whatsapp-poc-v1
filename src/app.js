@@ -7,6 +7,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import dotenv from 'dotenv';
+import http from 'http';
 
 dotenv.config();
 
@@ -359,4 +360,35 @@ async function connectToWhatsApp() {
 // Start connection
 connectToWhatsApp().catch(err => {
   console.error('Fatal error starting WhatsApp connection:', err);
+});
+
+// 6. Built-in HTTP Server for Port Binding (Required for Render Free Web Service)
+const PORT = process.env.PORT || 3000;
+const server = http.createServer((req, res) => {
+  // CORS Headers
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET');
+
+  if (req.url === '/' || req.url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end('WhatsApp Sync POC is active and running.');
+  } else if (req.url === '/code') {
+    // Read the pairing code file
+    const pairingCodePath = path.join(logDir, 'pairing_code.txt');
+    if (fs.existsSync(pairingCodePath)) {
+      const code = fs.readFileSync(pairingCodePath, 'utf-8');
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end(code);
+    } else {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end('Pairing code not generated yet, or already paired.');
+    }
+  } else {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('Not Found');
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`HTTP Server listening on port ${PORT}`);
 });
